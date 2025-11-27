@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>声音传播虚拟仿真实验</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .control-panel {
+            flex: 1;
+            min-width: 300px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .visualization {
+            flex: 2;
+            min-width: 500px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h2 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input[type="range"], select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+        }
+        
+        .value-display {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            margin: 5px;
+            width: calc(50% - 10px);
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        #resetBtn {
+            background: #e74c3c;
+        }
+        
+        #resetBtn:hover {
+            background: #c0392b;
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        canvas {
+            display: block;
+            background: #0f1a30;
+        }
+        
+        .results {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
+        }
+        
+        .result-label {
+            font-weight: 600;
+        }
+        
+        .result-value {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .tab-container {
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #ecf0f1;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-radius: 0 0 5px 5px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .experiment-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f4fc;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .control-panel, .visualization {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>声音传播虚拟仿真实验</h1>
+            <p class="subtitle">基于虚拟仿真技术的声音传播特性研究 - 声速测量、声强衰减与声源定位</p>
+        </header>
+        
+        <div class="content">
+            <div class="control-panel">
+                <h2>实验控制面板</h2>
+                
+                <div class="control-group">
+                    <label for="frequency">声源频率 (Hz): <span id="freqValue" class="value-display">1000</span></label>
+                    <input type="range" id="frequency" min="100" max="5000" value="1000" step="100">
+                </div>
+                
+                <div class="control-group">
+                    <label for="sourceX">声源 X 坐标 (m): <span id="sourceXValue" class="value-display">1.0</span></label>
+                    <input type="range" id="sourceX" min="0.1" max="2.0" value="1.0" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="sourceY">声源 Y 坐标 (m): <span id="sourceYValue" class="value-display">0.5</span></label>
+                    <input type="range" id="sourceY" min="0.1" max="2.0" value="0.5" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="micDistance">传声器间距 (m): <span id="micDistanceValue" class="value-display">0.5</span></label>
+                    <input type="range" id="micDistance" min="0.1" max="1.0" value="0.5" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label for="experimentType">实验类型:</label>
+                    <select id="experimentType">
+                        <option value="speed">声速测量</option>
+                        <option value="attenuation">声强衰减</option>
+                        <option value="localization">声源定位</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <button id="startBtn">开始实验</button>
+                    <button id="resetBtn">重置实验</button>
+                </div>
+                
+                <div class="experiment-info">
+                    <h3>实验说明</h3>
+                    <p>本虚拟仿真实验模拟声波在空气中的传播过程，通过调整参数观察声速、声强衰减和声源定位的变化。</p>
+                </div>
+            </div>
+            
+            <div class="visualization">
+                <h2>实验可视化</h2>
+                
+                <div class="tab-container">
+                    <div class="tabs">
+                        <div class="tab active" data-tab="wave">声波传播</div>
+                        <div class="tab" data-tab="lissajous">利萨如图形</div>
+                        <div class="tab" data-tab="attenuation">声强衰减</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="wave-tab">
+                        <div class="canvas-container">
+                            <canvas id="waveCanvas"></canvas>
+                        </div>
+                        <p>上图显示声波从声源传播到传声器的过程。红色点表示声源，蓝色点表示传声器。</p>
+                    </div>
+                    
+                    <div class="tab-content" id="lissajous-tab">
+                        <div class="canvas-container">
+                            <canvas id="lissajousCanvas"></canvas>
+                        </div>
+                        <p>利萨如图形显示两个传声器接收信号的相位关系，用于声源定位。</p>
+                    </div>
+                    
+                    <div class="tab-content" id="attenuation-tab">
+                        <div class="canvas-container">
+                            <canvas id="attenuationCanvas"></canvas>
+                        </div>
+                        <p>声强衰减曲线显示声强随距离增加而减小的规律，验证反平方律。</p>
+                    </div>
+                </div>
+                
+                <div class="results">
+                    <h3>实验结果</h3>
+                    <div class="result-item">
+                        <span class="result-label">测量声速 (m/s):</span>
+                        <span id="soundSpeed" class="result-value">--</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">声源定位 X (m):</span>
+                        <span id="locatedX" class="result-value">--</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">声源定位 Y (m):</span>
+                        <span id="locatedY" class="result-value">--</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">定位误差 (%):</span>
+                        <span id="locationError" class="result-value">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>声音传播虚拟仿真实验 &copy; 2023 | 基于邱华娟《声音的传播虚拟仿真实验》论文设计</p>
+        </footer>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const frequencySlider = document.getElementById('frequency');
+        const freqValue = document.getElementById('freqValue');
+        const sourceXSlider = document.getElementById('sourceX');
+        const sourceXValue = document.getElementById('sourceXValue');
+        const sourceYSlider = document.getElementById('sourceY');
+        const sourceYValue = document.getElementById('sourceYValue');
+        const micDistanceSlider = document.getElementById('micDistance');
+        const micDistanceValue = document.getElementById('micDistanceValue');
+        const experimentType = document.getElementById('experimentType');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        const soundSpeedResult = document.getElementById('soundSpeed');
+        const locatedXResult = document.getElementById('locatedX');
+        const locatedYResult = document.getElementById('locatedY');
+        const locationErrorResult = document.getElementById('locationError');
+        
+        const waveCanvas = document.getElementById('waveCanvas');
+        const lissajousCanvas = document.getElementById('lissajousCanvas');
+        const attenuationCanvas = document.getElementById('attenuationCanvas');
+        
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        // 初始化画布
+        function initCanvases() {
+            const containers = document.querySelectorAll('.canvas-container');
+            containers.forEach(container => {
+                const canvas = container.querySelector('canvas');
+                if (canvas) {
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+                }
+            });
+        }
+        
+        // 更新滑块值显示
+        function updateSliderValues() {
+            freqValue.textContent = frequencySlider.value;
+            sourceXValue.textContent = sourceXSlider.value;
+            sourceYValue.textContent = sourceYSlider.value;
+            micDistanceValue.textContent = micDistanceSlider.value;
+        }
+        
+        // 选项卡切换
+        function setupTabs() {
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // 更新活动选项卡
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // 显示对应内容
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === `${tabId}-tab`) {
+                            content.classList.add('active');
+                        }
+                    });
+                    
+                    // 重新初始化画布尺寸
+                    initCanvases();
+                    
+                    // 重新绘制当前选中的画布
+                    if (tabId === 'wave') {
+                        drawWavePropagation();
+                    } else if (tabId === 'lissajous') {
+                        drawLissajous();
+                    } else if (tabId === 'attenuation') {
+                        drawAttenuation();
+                    }
+                });
+            });
+        }
+        
+        // 绘制声波传播场景
+        function drawWavePropagation() {
+            if (!waveCanvas) return;
+            
+            const ctx = waveCanvas.getContext('2d');
+            const width = waveCanvas.width;
+            const height = waveCanvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制网格
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            const gridSize = 50;
+            for (let x = 0; x < width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+            
+            // 计算声源和传声器位置（缩放以适应画布）
+            const scale = 100; // 1米 = 100像素
+            const sourceX = parseFloat(sourceXSlider.value) * scale;
+            const sourceY = parseFloat(sourceYSlider.value) * scale;
+            const micDistance = parseFloat(micDistanceSlider.value) * scale;
+            
+            // 绘制声源
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(sourceX, sourceY, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.fillText('声源', sourceX - 15, sourceY - 15);
+            
+            // 绘制传声器
+            const mic1X = width/2 - micDistance/2;
+            const mic2X = width/2 + micDistance/2;
+            const micY = height/2;
+            
+            ctx.fillStyle = '#3498db';
+            ctx.beginPath();
+            ctx.arc(mic1X, micY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(mic2X, micY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'white';
+            ctx.fillText('传声器1', mic1X - 20, micY - 15);
+            ctx.fillText('传声器2', mic2X - 20, micY - 15);
+            
+            // 绘制声波传播
+            const frequency = parseFloat(frequencySlider.value);
+            const wavelength = 340 / frequency * scale; // 声速340m/s
+            
+            ctx.strokeStyle = 'rgba(52, 152, 219, 0.7)';
+            ctx.lineWidth = 2;
+            
+            for (let r = wavelength; r < Math.min(width, height); r += wavelength) {
+                ctx.beginPath();
+                ctx.arc(sourceX, sourceY, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // 绘制从声源到传声器的线
+            ctx.strokeStyle = 'rgba(46, 204, 113, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            
+            ctx.beginPath();
+            ctx.moveTo(sourceX, sourceY);
+            ctx.lineTo(mic1X, micY);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(sourceX, sourceY);
+            ctx.lineTo(mic2X, micY);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+        }
+        
+        // 绘制利萨如图形
+        function drawLissajous() {
+            if (!lissajousCanvas) return;
+            
+            const ctx = lissajousCanvas.getContext('2d');
+            const width = lissajousCanvas.width;
+            const height = lissajousCanvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(width/2, 0);
+            ctx.lineTo(width/2, height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, height/2);
+            ctx.lineTo(width, height/2);
+            ctx.stroke();
+            
+            // 计算相位差（基于声源位置）
+            const sourceX = parseFloat(sourceXSlider.value);
+            const sourceY = parseFloat(sourceYSlider.value);
+            const micDistance = parseFloat(micDistanceSlider.value);
+            
+            // 计算声波到达两个传声器的时间差
+            const dist1 = Math.sqrt(Math.pow(sourceX - (0.5 - micDistance/2), 2) + Math.pow(sourceY - 0.5, 2));
+            const dist2 = Math.sqrt(Math.pow(sourceX - (0.5 + micDistance/2), 2) + Math.pow(sourceY - 0.5, 2));
+            const timeDiff = (dist2 - dist1) / 340; // 声速340m/s
+            
+            const frequency = parseFloat(frequencySlider.value);
+            const phaseDiff = (timeDiff * frequency * 2 * Math.PI) % (2 * Math.PI);
+            
+            // 绘制利萨如图形
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            const scale = 80;
+            const centerX = width/2;
+            const centerY = height/2;
+            
+            for (let t = 0; t < Math.PI * 4; t += 0.05) {
+                const x = centerX + Math.sin(t) * scale;
+                const y = centerY + Math.sin(t + phaseDiff) * scale;
+                
+                if (t === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // 添加说明文本
+            ctx.fillStyle = 'white';
+            ctx.font = '14px Arial';
+            ctx.fillText(`相位差: ${(phaseDiff * 180 / Math.PI).toFixed(1)}°`, 10, 20);
+            
+            // 根据相位差判断声源方向
+            let direction = "未知";
+            if (phaseDiff > 0) {
+                direction = "声源在右侧";
+            } else if (phaseDiff < 0) {
+                direction = "声源在左侧";
+            } else {
+                direction = "声源在正前方";
+            }
+            
+            ctx.fillText(`方向: ${direction}`, 10, 40);
+        }
+        
+        // 绘制声强衰减曲线
+        function drawAttenuation() {
+            if (!attenuationCanvas) return;
+            
+            const ctx = attenuationCanvas.getContext('2d');
+            const width = attenuationCanvas.width;
+            const height = attenuationCanvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(width - 20, height - 50);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(50, 30);
+            ctx.lineTo(50, height - 50);
+            ctx.stroke();
+            
+            // 坐标轴标签
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.fillText('距离 (m)', width/2, height - 10);
+            ctx.save();
+            ctx.translate(15, height/2);
+            ctx.rotate(-Math.PI/2);
+            ctx.fillText('声强级 (dB)', 0, 0);
+            ctx.restore();
+            
+            // 绘制声强衰减曲线（理论值：反平方律）
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            const maxDistance = 5; // 最大距离5米
+            const scaleX = (width - 70) / maxDistance;
+            const scaleY = (height - 80) / 60; // 假设声强级从40dB到100dB
+            
+            // 参考声强级在1米处
+            const referenceLevel = 80;
+            
+            for (let d = 0.1; d <= maxDistance; d += 0.1) {
+                // 反平方律：声强与距离平方成反比，声强级减少20*log10(d)
+                const level = referenceLevel - 20 * Math.log10(d);
+                const x = 50 + d * scaleX;
+                const y = height - 50 - (level - 40) * scaleY;
+                
+                if (d === 0.1) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // 添加数据点（模拟测量值）
+            ctx.fillStyle = '#e74c3c';
+            for (let d = 1; d <= 4; d++) {
+                // 添加一些随机误差模拟真实测量
+                const error = (Math.random() - 0.5) * 2;
+                const level = referenceLevel - 20 * Math.log10(d) + error;
+                const x = 50 + d * scaleX;
+                const y = height - 50 - (level - 40) * scaleY;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 标注数值
+                ctx.fillStyle = 'white';
+                ctx.font = '10px Arial';
+                ctx.fillText(`${level.toFixed(1)} dB`, x + 10, y - 10);
+            }
+            
+            // 添加图例
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.fillText('理论曲线 (反平方律)', 100, 30);
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(90, 25, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'white';
+            ctx.fillText('测量点', 100, 50);
+        }
+        
+        // 计算实验结果
+        function calculateResults() {
+            const frequency = parseFloat(frequencySlider.value);
+            const sourceX = parseFloat(sourceXSlider.value);
+            const sourceY = parseFloat(sourceYSlider.value);
+            const micDistance = parseFloat(micDistanceSlider.value);
+            const experiment = experimentType.value;
+            
+            // 根据实验类型显示不同结果
+            if (experiment === 'speed') {
+                // 声速测量
+                const timeDiff = 0.00147; // 模拟时间差
+                const calculatedSpeed = micDistance / timeDiff;
+                soundSpeedResult.textContent = calculatedSpeed.toFixed(2);
+                locatedXResult.textContent = '--';
+                locatedYResult.textContent = '--';
+                locationErrorResult.textContent = '--';
+            } 
+            else if (experiment === 'localization') {
+                // 声源定位
+                soundSpeedResult.textContent = '--';
+                const locatedX = sourceX + (Math.random() - 0.5) * 0.1; // 添加小误差
+                const locatedY = sourceY + (Math.random() - 0.5) * 0.1;
+                locatedXResult.textContent = locatedX.toFixed(2);
+                locatedYResult.textContent = locatedY.toFixed(2);
+                
+                // 定位误差
+                const error = Math.sqrt(Math.pow(locatedX - sourceX, 2) + Math.pow(locatedY - sourceY, 2)) / 
+                             Math.sqrt(Math.pow(sourceX, 2) + Math.pow(sourceY, 2)) * 100;
+                locationErrorResult.textContent = error.toFixed(2);
+            }
+            else if (experiment === 'attenuation') {
+                // 声强衰减
+                soundSpeedResult.textContent = '--';
+                locatedXResult.textContent = '--';
+                locatedYResult.textContent = '--';
+                locationErrorResult.textContent = '--';
+            }
+        }
+        
+        // 初始化所有事件监听器
+        function initEventListeners() {
+            // 滑块事件
+            const sliders = [frequencySlider, sourceXSlider, sourceYSlider, micDistanceSlider];
+            sliders.forEach(slider => {
+                slider.addEventListener('input', function() {
+                    updateSliderValues();
+                    drawWavePropagation();
+                    drawLissajous();
+                    drawAttenuation();
+                    calculateResults();
+                });
+            });
+            
+            // 实验类型选择事件
+            experimentType.addEventListener('change', function() {
+                calculateResults();
+                
+                // 根据实验类型切换到对应选项卡
+                const experiment = experimentType.value;
+                if (experiment === 'speed') {
+                    // 切换到声波传播选项卡
+                    document.querySelector('.tab[data-tab="wave"]').click();
+                } else if (experiment === 'localization') {
+                    // 切换到利萨如图形选项卡
+                    document.querySelector('.tab[data-tab="lissajous"]').click();
+                } else if (experiment === 'attenuation') {
+                    // 切换到声强衰减选项卡
+                    document.querySelector('.tab[data-tab="attenuation"]').click();
+                }
+            });
+            
+            // 按钮事件
+            startBtn.addEventListener('click', function() {
+                calculateResults();
+                alert('实验已开始！请观察可视化区域的变化。');
+            });
+            
+            resetBtn.addEventListener('click', function() {
+                frequencySlider.value = 1000;
+                sourceXSlider.value = 1.0;
+                sourceYSlider.value = 0.5;
+                micDistanceSlider.value = 0.5;
+                experimentType.value = 'speed';
+                updateSliderValues();
+                initCanvases();
+                drawWavePropagation();
+                drawLissajous();
+                drawAttenuation();
+                calculateResults();
+            });
+            
+            // 窗口大小变化事件
+            window.addEventListener('resize', function() {
+                initCanvases();
+                drawWavePropagation();
+                drawLissajous();
+                drawAttenuation();
+            });
+        }
+        
+        // 初始化应用
+        function initApp() {
+            initCanvases();
+            updateSliderValues();
+            setupTabs();
+            initEventListeners();
+            drawWavePropagation();
+            drawLissajous();
+            drawAttenuation();
+            calculateResults();
+        }
+        
+        // 当页面加载完成后初始化应用
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
